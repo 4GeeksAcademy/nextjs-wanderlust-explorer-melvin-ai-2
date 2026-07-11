@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { experiences } from "@/data/experiences";
 import { Experience, ExperienceCategory } from "@/types/experience";
@@ -11,12 +11,20 @@ export interface FilterState {
   destination: string;
 }
 
+function matchesTitleSearch(title: string, search: string): boolean {
+  try {
+    return new RegExp(search, "i").test(title);
+  } catch {
+    return false;
+  }
+}
+
 function filterExperiences(
   items: Experience[],
   { search, category, destination }: FilterState
 ): Experience[] {
   return items.filter((experience) => {
-    if (search && !new RegExp(search, "i").test(experience.title)) {
+    if (search && !matchesTitleSearch(experience.title, search)) {
       return false;
     }
 
@@ -46,19 +54,14 @@ export function useFilters() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [filters, setFilters] = useState<FilterState>({
-    search: "",
-    category: "",
-    destination: "",
-  });
-
-  useEffect(() => {
-    setFilters({
+  const filters = useMemo<FilterState>(
+    () => ({
       search: searchParams.get("q") ?? "",
       category: searchParams.get("category") ?? "",
       destination: searchParams.get("destination") ?? "",
-    });
-  }, [searchParams]);
+    }),
+    [searchParams]
+  );
 
   const filteredExperiences = useMemo(
     () => filterExperiences(experiences, filters),
